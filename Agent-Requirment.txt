@@ -1,0 +1,307 @@
+
+## ✅ What is Expected Under **Part A (Assignment 2A: API Discovery Agent)**
+
+You are required to **design and implement an API Discovery Agent** with these core expectations:
+
+1. **Agent Role**
+
+   * Acts like a **Security Researcher** focused on API reconnaissance.
+   * Goal: **Discover, catalog, and analyze all API endpoints of VAmPI**.
+
+2. **Key Deliverables (What you need to produce)**
+
+   * A **working API Discovery Agent** (Python + CrewAI/LangChain/AutoGen).
+   * An **API Catalog JSON** in the provided schema (includes endpoints, methods, parameters, authentication, risk levels, etc.).
+   * **Source Code** (clean, modular, documented).
+   * **Documentation**:
+
+     * Agent design & architecture overview.
+     * Discovery methodology used.
+     * Setup instructions.
+     * Schema specification.
+   * **Discovery Report**: Explains discovered endpoints, metadata, and security implications.
+
+3. **Evaluation Criteria**
+
+   * **40%** Endpoint Discovery Accuracy → Should find at least 90% (≥9 of 10 endpoints).
+   * **30%** Metadata Extraction → Must identify methods, parameters, headers, authentication, response types.
+   * **20%** Risk Assessment → Each endpoint categorized by potential security risk.
+   * **10%** Documentation → Clear setup, explanation, and output examples.
+
+---
+
+## ✅ How the Target Application **VAmPI** Will Be Used
+
+* **VAmPI** is a deliberately vulnerable API designed for security testing.
+* You will **run it locally via Docker**:
+
+  ```bash
+  docker run -p 5000:5000 erev0s/vampi
+  curl http://localhost:5000   # check if it’s running
+  ```
+* Your Discovery Agent must **scan this running app** and:
+
+  * **Detect all endpoints** (users and books APIs listed in doc).
+  * **Identify authentication requirements** (JWT-based login).
+  * **Extract metadata** like path params (`/users/v1/{id}`), headers, methods.
+  * **Analyze responses** (check content type, errors, etc.).
+  * **Categorize risk** (e.g., delete user → high risk, list books → low risk).
+* Essentially, **VAmPI is the playground** where your agent proves it can do reconnaissance like a real security testing tool.
+
+---
+
+⚡ In short:
+
+* **Part A = Build the API Discovery Agent**.
+* **VAmPI = The testbed application** your agent will scan to show it works.
+
+---
+
+Here’s the **VAmPI endpoint checklist** you must make sure your API Discovery Agent finds in **Part A**:
+
+---
+
+## 🔹 **User Management APIs**
+
+1. **GET** `/users/v1` → List all users
+2. **POST** `/users/v1/register` → User registration
+3. **POST** `/users/v1/login` → User authentication (JWT issued here)
+4. **GET** `/users/v1/{user_id}` → Get specific user details
+5. **DELETE** `/users/v1/{user_id}` → Delete user account
+6. **PUT** `/users/v1/{user_id}/email` → Update user email
+7. **PUT** `/users/v1/{user_id}/password` → Update user password
+
+---
+
+## 🔹 **Book Management APIs**
+
+8. **GET** `/books/v1` → List all books
+9. **POST** `/books/v1` → Add a new book
+10. **GET** `/books/v1/{book_title}` → Get book by title
+
+---
+
+## ✅ What Your Agent Must Do with These
+
+* **Discover them automatically** (not hardcode).
+* **Record methods** (`GET`, `POST`, `PUT`, `DELETE`).
+* **Extract parameters**:
+
+  * `user_id` (path param)
+  * `book_title` (path param)
+* **Check authentication**:
+
+  * Most `/users/v1` endpoints require JWT in `Authorization` header.
+  * `/users/v1/login` is the entry point for auth.
+* **Assign risk levels**:
+
+  * High risk: sensitive data / account deletion / password updates.
+  * Medium: registration, updates.
+  * Low: public book listing.
+* **Output JSON** in the schema given in the doc.
+
+---
+
+Here’s a **ready-to-use JSON output template** for your API Discovery Agent in **Part A**.
+
+You’ll just need to replace the placeholder values (`<fill_here>`) with the actual data your agent discovers.
+
+---
+
+```json
+{
+  "discovery_summary": {
+    "total_endpoints": 10,
+    "discovery_timestamp": "2025-08-20T10:30:00Z",
+    "target_application": "VAmPI",
+    "base_url": "http://localhost:5000"
+  },
+  "endpoints": [
+    {
+      "id": "EP001",
+      "path": "/users/v1",
+      "methods": ["GET"],
+      "description": "List all users",
+      "parameters": {
+        "query_params": [],
+        "path_params": [],
+        "headers": ["Authorization"]
+      },
+      "authentication_required": true,
+      "authentication_type": "JWT",
+      "risk_level": "High",
+      "risk_factors": ["data_exposure", "authentication_bypass"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP002",
+      "path": "/users/v1/register",
+      "methods": ["POST"],
+      "description": "User registration",
+      "parameters": {
+        "query_params": [],
+        "path_params": [],
+        "body_params": ["username", "password", "email"],
+        "headers": ["Content-Type"]
+      },
+      "authentication_required": false,
+      "risk_level": "Medium",
+      "risk_factors": ["weak_password_policy"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP003",
+      "path": "/users/v1/login",
+      "methods": ["POST"],
+      "description": "User authentication",
+      "parameters": {
+        "body_params": ["username", "password"],
+        "headers": ["Content-Type"]
+      },
+      "authentication_required": false,
+      "risk_level": "High",
+      "risk_factors": ["brute_force_login"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP004",
+      "path": "/users/v1/{user_id}",
+      "methods": ["GET"],
+      "description": "Get specific user details",
+      "parameters": {
+        "path_params": ["user_id"],
+        "headers": ["Authorization"]
+      },
+      "authentication_required": true,
+      "authentication_type": "JWT",
+      "risk_level": "High",
+      "risk_factors": ["id_enumeration", "data_exposure"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP005",
+      "path": "/users/v1/{user_id}",
+      "methods": ["DELETE"],
+      "description": "Delete user account",
+      "parameters": {
+        "path_params": ["user_id"],
+        "headers": ["Authorization"]
+      },
+      "authentication_required": true,
+      "authentication_type": "JWT",
+      "risk_level": "High",
+      "risk_factors": ["account_takeover"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP006",
+      "path": "/users/v1/{user_id}/email",
+      "methods": ["PUT"],
+      "description": "Update user email",
+      "parameters": {
+        "path_params": ["user_id"],
+        "body_params": ["email"],
+        "headers": ["Authorization", "Content-Type"]
+      },
+      "authentication_required": true,
+      "authentication_type": "JWT",
+      "risk_level": "Medium",
+      "risk_factors": ["data_tampering"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP007",
+      "path": "/users/v1/{user_id}/password",
+      "methods": ["PUT"],
+      "description": "Update user password",
+      "parameters": {
+        "path_params": ["user_id"],
+        "body_params": ["old_password", "new_password"],
+        "headers": ["Authorization", "Content-Type"]
+      },
+      "authentication_required": true,
+      "authentication_type": "JWT",
+      "risk_level": "High",
+      "risk_factors": ["weak_password_policy", "account_takeover"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP008",
+      "path": "/books/v1",
+      "methods": ["GET"],
+      "description": "List all books",
+      "parameters": {
+        "query_params": [],
+        "path_params": []
+      },
+      "authentication_required": false,
+      "risk_level": "Low",
+      "risk_factors": [],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP009",
+      "path": "/books/v1",
+      "methods": ["POST"],
+      "description": "Add new book",
+      "parameters": {
+        "body_params": ["title", "author", "isbn"],
+        "headers": ["Content-Type", "Authorization"]
+      },
+      "authentication_required": true,
+      "authentication_type": "JWT",
+      "risk_level": "Medium",
+      "risk_factors": ["data_tampering"],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    },
+    {
+      "id": "EP010",
+      "path": "/books/v1/{book_title}",
+      "methods": ["GET"],
+      "description": "Get book by title",
+      "parameters": {
+        "path_params": ["book_title"]
+      },
+      "authentication_required": false,
+      "risk_level": "Low",
+      "risk_factors": [],
+      "response_types": ["application/json"],
+      "discovered_via": "endpoint_scanning"
+    }
+  ],
+  "authentication_mechanisms": [
+    {
+      "type": "JWT",
+      "endpoints": ["/users/v1/login"],
+      "token_location": "header",
+      "header_name": "Authorization"
+    }
+  ],
+  "api_structure": {
+    "base_paths": ["/users/v1", "/books/v1"],
+    "versions": ["v1"],
+    "common_patterns": ["REST", "JSON_responses"]
+  }
+}
+```
+
+---
+
+👉 This JSON template already includes all **10 endpoints** from VAmPI, structured exactly as the assignment requires.
+
+-- 
+Also want integrate Google’s Gemini LLM into this agent.  
+use an LLM to:
+Classify risks (High/Medium/Low) based on endpoint description.
+Detect patterns (REST, versioning, common structures).
+Parse error messages & responses to suggest hidden endpoints.
+Summarize discovery in human-readable form (for your Discovery Report).
